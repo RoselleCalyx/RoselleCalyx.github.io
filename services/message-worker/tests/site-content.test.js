@@ -132,6 +132,18 @@ test("new owner settings reject unsafe URLs, malformed flags, unknown properties
   ]) assert.throws(() => validateSiteContent(content), /Please check the public content field/, JSON.stringify(content).slice(0, 180));
 });
 
+test("CV details validate strictly while the rest of the CV stays derived from public content", () => {
+  const cv = { headline: "PhD researcher", summary: "", phone: "", address: "", website: "https://example.com/", publications: "selected",
+    experience: [{ date: "2025 – Present", title: "Project", org: "Lab", note: "First author", bullets: ["Built a model."] }], additional: [{ label: "Languages", text: "English" }] };
+  const education = [{ date: "2026", title: "PhD", detail: "TUM", notes: ["GPA: 1.2"] }];
+  assert.doesNotThrow(() => validateSiteContent({ cv, home: { education }, papers: [{ ...paper(), cvNote: "Under review" }] }));
+  for (const content of [
+    { cv: { ...cv, publications: "some" } }, { cv: { ...cv, website: "javascript:alert(1)" } }, { cv: { ...cv, extra: "" } },
+    { cv: { ...cv, experience: [{ date: "2025" }] } }, { cv: { ...cv, additional: [{ label: "", text: "x" }] } },
+    { cv: { ...cv, phone: "1".repeat(61) } }, { home: { education: [{ ...education[0], notes: "GPA" }] } }
+  ]) assert.throws(() => validateSiteContent(content), /Please check the public content field/, JSON.stringify(content).slice(0, 180));
+});
+
 test("compare-and-swap saves reject stale and concurrent revisions without overwriting the winner", async () => {
   const f = fixture(), token = await f.login();
   const responses = await Promise.all(["First", "Second"].map((name) => f.call("/api/host/site-content", { method: "PUT", token, body: { revision: 0, content: { site: { name } } } })));

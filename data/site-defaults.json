@@ -82,9 +82,12 @@
     "heroLede": "A PhD researcher in medical AI.\nStill looking up.",
     "bio": [
       "I work on medical image analysis, reliable AI, and multi-view learning, with a focus on robust, interpretable methods that fit clinical workflows.",
-      "My work spans medical report generation, retrieval-augmented methods, and multi-view anatomical correspondence learning for coronary stenosis reporting."
+      "My current research addresses surgical scene understanding under occlusion and partial observability: building models that maintain a consistent understanding of instruments, anatomy, and their interactions when key structures are hidden or only partially visible, by reasoning over spatiotemporal context and complementary views.",
+      "Previously, I worked on medical report generation, retrieval-augmented methods, and multi-view anatomical correspondence learning for coronary stenosis reporting."
     ],
     "interests": [
+      "Surgical Scene Understanding",
+      "Occlusion & Partial Observability",
       "Medical Imaging",
       "Reliable AI",
       "Multi-view Learning",
@@ -97,17 +100,27 @@
       {
         "date": "2026 to present",
         "title": "PhD Researcher",
-        "detail": "Technical University of Munich · relAI. Reliable, clinically grounded machine learning."
+        "detail": "Technical University of Munich · relAI. Surgical scene understanding under occlusion and partial observability."
       },
       {
         "date": "2023 to 2026",
         "title": "M.Sc. Data Engineering and Analytics",
-        "detail": "Technical University of Munich. Machine learning, medical image analysis, report generation."
+        "detail": "Technical University of Munich. Machine learning, medical image analysis, report generation.",
+        "notes": [
+          "Final grade: 1.1",
+          "Informatics-equivalent curriculum: shared core modules with M.Sc. Informatics",
+          "Relevant coursework: Machine Learning, Deep Learning, Distributed Systems, Algorithms / Optimization",
+          "Previous enrollment: M.Sc. Informatics (TUM), Oct 2022 – Sep 2023 (credits recognized)"
+        ]
       },
       {
         "date": "2018 to 2022",
         "title": "B.Sc. Computer Science",
-        "detail": ""
+        "detail": "Beijing University of Posts and Telecommunications (BUPT). Computer Science and Technology.",
+        "notes": [
+          "GPA: 1.4",
+          "94/100 (1.4) for the best-weighted 165 ECTS (degree requirement); overall 87.87/100 (1.9) across 246 ECTS"
+        ]
       }
     ],
     "news": [
@@ -1103,5 +1116,68 @@
     "placeholder": "What would you like to share?",
     "sharedIntro": "A few words the sea has kept.",
     "emptyText": "No bottles on the shore tonight."
+  },
+  "cv": {
+    "headline": "",
+    "summary": "",
+    "phone": "",
+    "address": "",
+    "website": "https://rosellecalyx.github.io/",
+    "publications": "all",
+    "experience": [
+      {
+        "date": "May 2025 – Present",
+        "title": "Multi-view Coronary Stenosis Assessment and Structured Reporting",
+        "org": "CAMP (Computer Aided Medical Procedures), Technical University of Munich",
+        "note": "",
+        "bullets": [
+          "Developing a two-stream feature learning framework combining a contrastive view-sensitive encoder with a lesion-aware visual encoder.",
+          "Fusing positional and pathology embeddings through a multi-view aggregation module to integrate complementary views and mitigate occlusion.",
+          "Producing a unified representation for structured stenosis reporting, including vessel-branch location, estimated narrowing percentage, and severity grade."
+        ]
+      },
+      {
+        "date": "Oct 2024 – Apr 2025",
+        "title": "Semantic-Aware Chest X-ray Report Generation with Retrieval Optimization",
+        "org": "CAMP, Technical University of Munich",
+        "note": "MICCAI 2025 · Co-first author",
+        "bullets": [
+          "Developed a retrieval-enhanced report generation framework integrating domain-specific lexicon weighting and semantic-sensitive objectives to improve clinical term accuracy.",
+          "Designed a diversity-controlled retrieval module to balance semantic relevance and template variability, reducing factual omissions and repetitive phrasing."
+        ]
+      },
+      {
+        "date": "Apr 2024 – Sep 2024",
+        "title": "Exemplar-Guided Legal Case Summarization",
+        "org": "Legal Tech Group, Technical University of Munich",
+        "note": "NAACL Findings 2025 · Second author",
+        "bullets": [
+          "Developed a two-stage exemplar retrieval pipeline combining semantic retrieval with diversity-aware selection using determinantal point processes (DPP) and influence-function-based scoring.",
+          "Integrated exemplar guidance into a Longformer-based summarization model, improving legal reasoning coverage and factual grounding in long case summaries."
+        ]
+      }
+    ],
+    "additional": [
+      {
+        "label": "Technical skills",
+        "text": "Python (PyTorch, Transformers, OpenCLIP, TIMM), Data Engineering (Spark, SQL), Retrieval Models, LLM Fine-tuning, Multimodal Learning, Radiology NLP, Report Generation"
+      },
+      {
+        "label": "Languages",
+        "text": "English (Fluent, TOEFL 114) · Chinese (Native) · German (Basic, A2.1)"
+      },
+      {
+        "label": "Awards & activities",
+        "text": "Third-class Scholarship, Beijing University of Posts and Telecommunications (2019, 2020, 2021); 338 hours of volunteering (including nursing home and teaching); Vice Leader, BUPT Dancing Club (2019–2020)"
+      },
+      {
+        "label": "Tests",
+        "text": "GRE General Test: 327 (Q170, V157, AW 4.0)"
+      },
+      {
+        "label": "Interests",
+        "text": "Swimming, Gardening, Photography, Fishing, Latin & Standard Dance"
+      }
+    ]
   }
 }

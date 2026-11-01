@@ -80,6 +80,28 @@ test('all checked-in public defaults round-trip through the cloud parser, includ
   assert.equal(p.context.window.FARM.keeper.name, defaults.farm.keeper.name);
   assert.deepEqual(plain(p.context.window.FARM.residents), defaults.farm.residents);
   assert.deepEqual(plain(p.context.window.HOME_CONTENT), { ...defaults.home, news: defaults.home.news.map(item => ({ ...item, href: '' })) });
+  assert.deepEqual(plain(p.context.window.CV_CONTENT), defaults.cv);
+});
+
+test('CV details keep plain text, drop unsafe links and untitled rows, and paper CV notes survive', async () => {
+  const p = page({ fetch: async () => response({
+    cv: { headline: 'Researcher', phone: '+49 1', website: 'javascript:alert(1)', publications: 'everything', extra: 'x',
+      experience: [{ title: 'Project', org: 'Lab', bullets: ['One', 2, 'Two'], date: 3 }, { org: 'No title' }], additional: [{ label: 'Languages', text: 'English' }, { text: 'No label' }] },
+    home: { education: [{ date: '2026', title: 'PhD', detail: 'TUM', notes: ['GPA: 1.2', null] }] },
+    papers: [{ title: 'Paper', authors: ['Chen Jia'], cvNote: 'Under review' }] }) });
+  await p.api.started;
+  const state = p.context.window;
+  assert.deepEqual(plain(state.CV_CONTENT), { headline: 'Researcher', phone: '+49 1', website: '',
+    experience: [{ title: 'Project', org: 'Lab', bullets: ['One', 'Two'] }], additional: [{ label: 'Languages', text: 'English' }] });
+  assert.deepEqual(plain(state.HOME_CONTENT.education), [{ date: '2026', title: 'PhD', detail: 'TUM', notes: ['GPA: 1.2'] }]);
+  assert.equal(state.PAPERS[0].cvNote, 'Under review');
+});
+
+test('the CV page reads published content through the same gate and needs no site runtime', () => {
+  const html = fs.readFileSync(require('node:path').join(__dirname, '../cv.html'), 'utf8');
+  assert.ok(html.indexOf('js/config.js') < html.indexOf('js/site-content.js'));
+  assert.ok(html.includes('type="text/plain" data-site-src="js/cv.js'));
+  assert.ok(html.includes('href="assets/cv.pdf"'));
 });
 
 test('all ten farm defaults match the static roster and retain the five new species through CMS parsing', async () => {

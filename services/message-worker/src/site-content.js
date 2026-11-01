@@ -59,7 +59,7 @@ const schema = object({
     labels: object({ about: string(200), beyond: string(200), educationKicker: string(200), education: string(200), newsKicker: string(200), news: string(200), explore: string(200) }),
     visibility: object({ about: boolean, education: boolean, news: boolean, explore: boolean }),
     finale: object({ date: string(200), title: string(500), text: string(2000) }),
-    education: array(object({ date: string(100), title: string(300), detail: string(3000) }, ["date", "title", "detail"]), 50),
+    education: array(object({ date: string(100), title: string(300), detail: string(3000), notes: array(string(1000), 20) }, ["date", "title", "detail"]), 50),
     news: array(object({ date: string(100), text: string(3000), href: link }, ["date", "text"]), 200),
     explore: array(object({ title: string(200), text: string(2000), href: link, icon: pattern(/^[a-zA-Z][a-zA-Z0-9]{0,39}$/, 40) }, ["title", "text", "href", "icon"]), 32),
     coda: string(3000), heroFoot: string(1000)
@@ -67,7 +67,7 @@ const schema = object({
   papers: array(object({
     id, title: string(500, true), authors: array(string(200, true), 100, 1), venue: string(500), year: number(1800, 2200, true),
     type: oneOf("publication", "preprint", "project"), topics: array(string(100), 50), image: link, imageAlt: string(1000), selected: boolean, published: boolean, abstract: string(30000),
-    links: object({ pdf: link, code: link, project: link, data: link }), bibtex: string(30000),
+    links: object({ pdf: link, code: link, project: link, data: link }), bibtex: string(30000), cvNote: string(300),
     figures: array(object({ src: link, caption: string(3000), alt: string(1000) }, ["src", "caption"]), 100)
   }, ["title", "authors", "venue", "year", "type", "topics", "image", "selected", "abstract", "links"]), 500),
   gallery: array(object({
@@ -76,6 +76,12 @@ const schema = object({
     tags: array(string(100), 30), favorite: boolean, published: boolean, story: string(30000), photos: array(photo, 100)
   }, ["id", "place", "title", "date", "coords", "tags", "story", "photos"]), 100),
   bottles: array(object({ from: string(100), date: day, text: string(10000, true), reply: string(10000), published: boolean }, ["from", "date", "text", "reply"]), 500),
+  // CV-only details; everything else on the CV comes from the public site.
+  cv: object({
+    headline: string(300), summary: string(10000), phone: string(60), address: string(300), website: link, publications: oneOf("all", "selected"),
+    experience: array(object({ date: string(100), title: string(300, true), org: string(500), note: string(300), bullets: array(string(2000), 20) }, ["title"]), 50),
+    additional: array(object({ label: string(100, true), text: string(3000) }, ["label", "text"]), 30)
+  }),
   message: object({ introKicker: string(1000), placeholder: string(1000), sharedIntro: string(1000), emptyText: string(1000) }),
   farm: object({ keeper: object({ species, name: string(24, true), title: string(200), note: string(2000) }, ["species", "name", "title", "note"]), residents: array(resident, 24) }),
   voyager: array(object({

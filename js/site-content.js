@@ -30,7 +30,7 @@
   const figure = value => record(value) ? { src: url(value.src), caption: string(value.caption), ...textFields(value, ["alt"]) } : null;
   const paper = value => {
     if (!record(value) || typeof value.title !== "string") return null;
-    const result = { ...textFields(value, ["id", "title", "venue", "abstract", "bibtex", "imageAlt"]),
+    const result = { ...textFields(value, ["id", "title", "venue", "abstract", "bibtex", "imageAlt", "cvNote"]),
       authors: strings(value.authors), topics: strings(value.topics),
       year: Number.isSafeInteger(value.year) ? value.year : 0,
       type: ["publication", "preprint", "project"].includes(value.type) ? value.type : "publication",
@@ -99,13 +99,22 @@
       for (const key of ["bio", "interests"]) if (Array.isArray(content.home[key])) result.home[key] = strings(content.home[key]);
       for (const [key, fields] of [["education", ["date", "title", "detail"]], ["news", ["date", "text"]], ["explore", ["title", "text", "icon"]]]) {
         if (Array.isArray(content.home[key])) result.home[key] = content.home[key].filter(record).map(item => ({
-          ...textFields(item, fields), ...(key !== "education" ? { href: url(item.href, { email: true }) } : {})
+          ...textFields(item, fields), ...(key !== "education" ? { href: url(item.href, { email: true }) } : Array.isArray(item.notes) ? { notes: strings(item.notes) } : {})
         }));
       }
     }
     if (Array.isArray(content.papers)) result.papers = content.papers.filter(value => value?.published !== false).map(paper).filter(Boolean);
     if (Array.isArray(content.gallery)) result.gallery = content.gallery.filter(value => value?.published !== false).map(album).filter(Boolean);
     if (Array.isArray(content.bottles)) result.bottles = content.bottles.filter(value => record(value) && value.published !== false).map(value => textFields(value, ["id", "from", "date", "text", "reply"]));
+    if (record(content.cv)) {
+      const cv = content.cv;
+      result.cv = textFields(cv, ["headline", "summary", "phone", "address"]);
+      if (own(cv, "website")) result.cv.website = url(cv.website);
+      if (["all", "selected"].includes(cv.publications)) result.cv.publications = cv.publications;
+      if (Array.isArray(cv.experience)) result.cv.experience = cv.experience.filter(item => record(item) && typeof item.title === "string")
+        .map(item => ({ ...textFields(item, ["date", "title", "org", "note"]), bullets: strings(item.bullets) }));
+      if (Array.isArray(cv.additional)) result.cv.additional = cv.additional.filter(item => record(item) && typeof item.label === "string").map(item => textFields(item, ["label", "text"]));
+    }
     if (record(content.message)) result.message = textFields(content.message, ["introKicker", "placeholder", "sharedIntro", "emptyText"]);
     if (record(content.farm)) {
       result.farm = {};
@@ -130,6 +139,7 @@
     }
     if (clean.home) window.HOME_CONTENT = clean.home;
     if (clean.message) window.MESSAGE_CONTENT = clean.message;
+    if (clean.cv) window.CV_CONTENT = clean.cv;
     for (const [key, global] of [["papers", "PAPERS"], ["gallery", "GALLERY"], ["bottles", "BOTTLES"], ["voyager", "VOYAGER_STOPS"]]) {
       if (own(clean, key)) window[global] = clean[key];
     }

@@ -37,6 +37,16 @@ python -m http.server 8000
 - 农场四季：所有访客共享同一个季节时钟，每季 8 分钟（一年 32 分钟）；樱桃和桃子夏天熟，苹果秋天熟，橙子冬天熟。`farm.html?season=winter` 可直接预览某个季节。果树是“活的”（`js/orchard-sim.js`）：花苞逐朵开放、花瓣飘落、青果慢慢长大变色、秋叶飘落堆积、枝头积雪渐厚又融化；加 `&speed=60` 可快进观看一整年，加 `&p=0.5` 可定格在季节的某个进度。场景动画在 `js/farm-fx.js`：星星闪烁、流星、冬夜极光、雁群、炊烟、窗灯与灯笼、远湖波光、瀑布、池塘涟漪与跃出水面的锦鲤、阵风、雨后彩虹、雪地脚印，以及点击时的小特效；加 `?fx=demo` 可在几秒内看到所有事件
 - `data/farm.js`：农场的默认居民，也可以在主人工作台管理。果树改用 Cloudflare D1 共享存档，全站共用 8 个种植位置；访客认养的动物由主人审核后公开。旧的本地果树和待审动物存档不再读取，果篮、好感和个人采摘记录仍保存在各自浏览器。
 
+## CV（自动生成）
+
+CV 不再手动维护，而是由网站已发布的内容拼成：
+
+- **自动同步**：姓名、职位、邮箱与链接（Site & links），自我介绍、研究兴趣、教育经历（Home），以及所有公开论文（Papers）。改一次网站，CV 跟着变；论文按年份倒序，自动加粗自己的名字、标注 First / Co-first author 和 * 共同一作说明
+- **CV 专属内容**：主人工作台的 **CV** 标签页：标题行、可选电话 / 地址、研究经历、技能 / 语言 / 奖项等补充信息、每段教育经历的 GPA 与课程行；论文卡片里的 “CV note” 可写 “Under review at MICCAI 2026” 之类的备注。这些只出现在 CV 上，不显示在网站其他页面
+- **在线版** `cv.html`：始终是最新内容，可直接打印；**PDF 版** `assets/cv.pdf`（首页的 Download CV）由 GitHub Action（`.github/workflows/cv.yml`）每小时根据线上内容重新生成，只有 CV 真的变了才提交
+- 本地生成：`npm install --no-save --prefix /tmp/cv puppeteer-core@25.13.0`，然后 `NODE_PATH=/tmp/cv/node_modules node scripts/build-cv.cjs`（`--force` 强制重建）
+- 新增的 CV 字段需要先部署一次 Worker（`services/message-worker`，`npx wrangler deploy`）才能在工作台保存；部署前 CV 使用 `data/site-defaults.json` 里的默认 CV 内容
+
 ## 农场之外：林间与池塘
 
 - 在农场里点森林（篱笆后的树林）或池塘，画面会向那里推近、光圈收拢（森林有落叶飞过，池塘有涟漪散开），然后进入新页面；点“← The farm”会反向退回农场的同一位置。两处也有木路牌和下方的两张卡片

@@ -7,7 +7,7 @@
   const clone = value => JSON.parse(JSON.stringify(value));
   const species = ["snowcat", "rabbit", "panda", "fox", "shiba", "hedgehog", "duckling", "penguin", "redpanda", "raccoon", "wolf", "crocodile", "fennec"];
   const speciesLabels = { snowcat: "Snow leopard cat", rabbit: "Rabbit", panda: "Panda", fox: "Fox", shiba: "Shiba Inu", hedgehog: "Hedgehog", duckling: "Duckling", penguin: "Penguin", redpanda: "Red panda", raccoon: "Raccoon", wolf: "Wolf", crocodile: "Crocodile", fennec: "Fennec fox" };
-  const sections = ["site", "home", "papers", "gallery", "bottles", "farm", "voyager", "message"];
+  const sections = ["site", "home", "papers", "gallery", "bottles", "farm", "voyager", "message", "cv"];
   let defaults, draft, revision = 0, dirty = false, busy = false, generation = 0, tab = location.hash === "#papers" ? "papers" : "profile";
   let updatedAt = null;
   const newAnimalIds = new Set();
@@ -209,9 +209,32 @@
       card.append(field(path.concat("abstract"), "Abstract", { type: "textarea", rows: 6 }), field(path.concat("image"), "Cover figure URL / asset path", { image: true, ratio: "4:3" }), field(path.concat("imageAlt"), "Cover image description", { maxLength: 1000, help: "Optional text for screen readers; otherwise the paper title is used." }));
       if (paper.image) { const img = node("img", undefined, "owner-image-preview"); img.src = paper.image; img.alt = "Current paper cover"; img.loading = "lazy"; card.append(img); }
       grid(card, [["pdf", "PDF"], ["code", "Code"], ["project", "Project website"], ["data", "Dataset"]].map(([key, title]) => field(path.concat("links", key), title)));
+      card.append(field(path.concat("cvNote"), "CV note", { maxLength: 300, placeholder: "Under review at MICCAI 2026", help: "Optional. Shown beside this paper on the CV only; authorship such as “First author” is added automatically." }));
       card.append(field(path.concat("bibtex"), "BibTeX", { type: "textarea", rows: 5, help: "Optional. Leave empty to generate a citation from the paper fields." }));
       collection(card, path.concat("figures"), "Figures", "Upload and crop an image, or use an image URL or existing site asset.", { src: "", caption: "" }, (figure, figPath) => grid(figure, [field(figPath.concat("src"), "Image", { required: true, image: true }), field(figPath.concat("caption"), "Caption"), field(figPath.concat("alt"), "Image description", { maxLength: 1000 })]));
     });
+  }
+  function cvPanel(root) {
+    const about = group("How your CV is made", "The CV is composed from what the website already shows: name, role and links from Site & links; biography, research interests and education from Home; and every published paper. Edit those once and the CV follows. This tab holds only the details that belong on a CV but not on the website. After Save & publish, the online CV updates immediately and the downloadable PDF within about an hour.");
+    const open = node("a", "Open CV ↗", "btn ghost"); open.href = "cv.html"; open.target = "_blank"; open.rel = "noopener";
+    const actions = node("div", undefined, "owner-import-actions"); actions.append(open); about.append(actions); root.append(about);
+    const details = group("CV header & summary", "Everything here is public on the CV. Leave a field empty to use the website’s text.");
+    grid(details, [field(["cv", "headline"], "Headline", { maxLength: 300, placeholder: [draft.site.role, draft.site.affiliation].filter(Boolean).join(" · "), help: "Empty uses Role · Affiliation." }),
+      field(["cv", "website"], "Website", { placeholder: "https://", maxLength: 2048 }),
+      field(["cv", "phone"], "Phone (optional)", { maxLength: 60, help: "Visible to anyone who opens the CV." }),
+      field(["cv", "address"], "Address (optional)", { maxLength: 300, help: "Empty shows your location instead." }),
+      field(["cv", "publications"], "Publications on the CV", { options: ["all", "selected"], help: "“selected” lists only starred papers." })]);
+    details.append(field(["cv", "summary"], "Summary", { type: "textarea", rows: 4, maxLength: 10000, help: "Empty uses your Home biography. One paragraph per line." }));
+    root.append(details);
+    const education = group("Education details", "Extra lines for each Home education entry, such as GPA or coursework. They appear on the CV only; add or reorder degrees under Home.");
+    (draft.home.education || []).forEach((item, index) => education.append(field(["home", "education", index, "notes"], (item.title || "Education " + (index + 1)) + " · CV lines", { type: "lines", rows: 3, help: "One line per bullet." })));
+    if (!(draft.home.education || []).length) education.append(node("p", "Add education under Home first.", "owner-empty"));
+    root.append(education);
+    collection(root, ["cv", "experience"], "Research experience", "Projects and positions, newest first.", { date: "", title: "", org: "", note: "", bullets: [] }, (card, path) => {
+      grid(card, [field(path.concat("title"), "Title", { required: true, maxLength: 300 }), field(path.concat("date"), "Period", { maxLength: 100, placeholder: "May 2025 – Present" }), field(path.concat("org"), "Group / institution", { maxLength: 500 }), field(path.concat("note"), "Note", { maxLength: 300, placeholder: "MICCAI 2025 · Co-first author" })]);
+      card.append(field(path.concat("bullets"), "Highlights", { type: "lines", rows: 4, help: "One bullet per line." }));
+    });
+    collection(root, ["cv", "additional"], "Additional details", "Skills, languages, awards, tests or interests: one labelled row each.", { label: "", text: "" }, (card, path) => grid(card, [field(path.concat("label"), "Label", { required: true, maxLength: 100 }), field(path.concat("text"), "Text", { type: "textarea", rows: 2, maxLength: 3000 })]));
   }
   function galleryPanel(root) {
     collection(root, ["gallery"], "Albums", "Each album appears in the timeline, photo wall, and map.", () => ({ id: "album-" + Date.now(), place: "", title: "", date: new Date().toISOString().slice(0, 7), coords: [0, 0], tags: ["Travel"], favorite: false, story: "", photos: [] }), (card, path, album) => {
@@ -274,17 +297,17 @@
   function render() {
     if (!draft) return;
     window.OwnerImages?.cleanup();
-    for (const [key, fn] of [["profile", profilePanel], ["home", homePanel], ["papers", paperPanel], ["gallery", galleryPanel], ["animals", animalsPanel], ["public", publicPanel]]) {
+    for (const [key, fn] of [["profile", profilePanel], ["home", homePanel], ["papers", paperPanel], ["cv", cvPanel], ["gallery", galleryPanel], ["animals", animalsPanel], ["public", publicPanel]]) {
       const root = document.querySelector('[data-owner-panel="' + key + '"]'); root.replaceChildren(); fn(root);
     }
     showTab(tab);
   }
   function showTab(value) {
-    tab = ["profile", "home", "papers", "gallery", "animals", "public", "letters"].includes(value) ? value : "profile";
+    tab = ["profile", "home", "papers", "cv", "gallery", "animals", "public", "letters"].includes(value) ? value : "profile";
     document.querySelectorAll("[data-owner-tab]").forEach(el => el.setAttribute("aria-pressed", String(el.dataset.ownerTab === tab)));
     document.querySelectorAll("[data-owner-panel]").forEach(el => { el.hidden = el.dataset.ownerPanel !== tab || !api.signedIn; });
     $("ownerEditor").hidden = tab === "letters" || !api.signedIn;
-    $("ownerViewPage").href = { papers: "papers.html", gallery: "gallery.html", animals: "farm.html", public: "message.html" }[tab] || "index.html";
+    $("ownerViewPage").href = { papers: "papers.html", cv: "cv.html", gallery: "gallery.html", animals: "farm.html", public: "message.html" }[tab] || "index.html";
     $("refreshButton").hidden = tab !== "letters";
     $("notifyButton").hidden = tab !== "letters";
     $("messageCount").hidden = tab !== "letters";
@@ -297,6 +320,13 @@
     result.home = { ...clone(defaults.home), ...(content.home || {}) };
     for (const key of ["labels", "visibility", "finale"]) result.home[key] = { ...defaults.home[key], ...content.home?.[key] };
     result.message = { ...clone(defaults.message), ...(content.message || {}) };
+    result.cv = { ...clone(defaults.cv), ...(content.cv || {}) };
+    // Before CV details are first published, offer the checked-in CV lines for
+    // education entries that still carry the same title.
+    if (!content.cv && Array.isArray(result.home.education)) result.home.education = result.home.education.map(item => {
+      const base = (defaults.home.education || []).find(other => other.title === item.title);
+      return base && Array.isArray(base.notes) && !item.notes ? { ...item, notes: clone(base.notes), detail: item.detail || base.detail } : item;
+    });
     return result;
   }
   function setBusy(value) {
@@ -313,7 +343,7 @@
     setBusy(true); status("Loading the published website…");
     try {
       if (!defaults) {
-        const response = await fetch("data/site-defaults.json?v=20261010-owner-polish1", { cache: "no-store" });
+        const response = await fetch("data/site-defaults.json?v=20261101-cv1", { cache: "no-store" });
         if (!response.ok) throw new Error("The website’s starting content could not be loaded.");
         defaults = await response.json();
       }
