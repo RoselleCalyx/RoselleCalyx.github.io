@@ -1,0 +1,67 @@
+# Keeps assets/cv.pdf in step with the website.
+# The CV is composed from published content (Host workspace) by cv.html; this job
+# renders it to PDF and commits only when the CV itself has changed.
+name: CV
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - cv.html
+      - css/cv.css
+      - js/cv.js
+      - js/site-content.js
+      - js/config.js
+      - data/site-defaults.json
+      - assets/fonts/**
+      - scripts/build-cv.cjs
+      - .github/workflows/cv.yml
+  schedule:
+    # Hourly, to pick up edits published from the Host workspace.
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Rebuild the PDF even if the CV has not changed
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cv
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install the PDF renderer
+        run: npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/cv" puppeteer-core@25.13.0
+
+      - name: Render CV
+        env:
+          NODE_PATH: ${{ runner.temp }}/cv/node_modules
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node scripts/build-cv.cjs ${{ inputs.force && '--force' || '' }}
+
+      - name: Commit the updated PDF
+        run: |
+          if git diff --quiet -- assets/cv.pdf assets/cv.fingerprint && [ -z "$(git ls-files --others --exclude-standard assets/cv.fingerprint)" ]; then
+            echo "CV unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/cv.pdf assets/cv.fingerprint
+          git commit -m "Update CV from published content"
+          git pull --rebase origin main
+          git push
