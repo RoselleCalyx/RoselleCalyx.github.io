@@ -96,7 +96,7 @@
     const scale=frame.S*density;
     context.save();context.globalAlpha=1;context.globalCompositeOperation='destination-out';
     const live=window.HomeLife?.active;
-    context.drawImage(live?.ready?live.mask:createMask(),frame.left*density,(frame.top+180*frame.S)*density,1672*scale,761*scale);
+    context.drawImage(live?.movingContour?live.mask:createMask(),frame.left*density,(frame.top+180*frame.S)*density,1672*scale,761*scale);
     context.restore();
   }
   window.HomeOcclusion={createMask,apply,contours:{traveller,cat,ridge}};

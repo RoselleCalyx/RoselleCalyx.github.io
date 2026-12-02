@@ -100,12 +100,31 @@ body[data-page="home"] .story { height: 620vh; }
 /* Keep the flight narration clear of the traveller and cat in the foreground. */
 body[data-page="home"] .mission-log { top: max(84px, 12vh); bottom: auto; }
 
-.hero-living-land { translate: 0 calc(var(--fall,0) * 20vh); }
-.ring-entry { position:absolute; right:4.1vw; bottom:calc(4.2vh + 126px); display:flex; align-items:center; gap:10px; min-height:44px; padding:9px 15px; border:1px solid rgb(244 226 180 / .3); border-radius:40px; background:rgb(7 12 23 / .54); color:var(--gold-2); font-size:.72rem; letter-spacing:.06em; backdrop-filter:blur(10px); transition:background .2s,border-color .2s; }
-.ring-entry:hover { background:rgb(30 31 36 / .8); border-color:var(--gold); }
-.ring-entry:focus-visible { outline:2px solid var(--gold); outline-offset:5px; }
-@media(max-width:700px){.ring-entry {right:18px;bottom:78px;padding:7px 13px;font-size:.65rem;}}
-@media(prefers-reduced-motion:reduce){.hero-living-land{translate:none;}}
+.hero-lede { max-width: 39ch; text-wrap: pretty; }
+.hero-text .social a { min-height: 44px; border-radius: 6px; justify-content: center; }
+.ring-entry {
+  position: absolute; right: 4.1vw; bottom: calc(4.2vh + 110px);
+  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 9px 15px;
+  border: 1px solid rgb(244 226 180 / .42); border-radius: 40px;
+  background: rgb(7 12 23 / .76); color: var(--gold-2);
+  font-size: .72rem; letter-spacing: .06em; transition: background .2s, border-color .2s;
+}
+.scroll-cue { min-height: 44px; min-width: 44px; justify-content: center; border-radius: 8px; }
+.ring-entry:is(:hover, :focus-visible) { background: rgb(32 34 44 / .94); border-color: var(--gold); }
+.hero-ui a:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.hero-ui :is(.social a, .scroll-cue):is(:hover, :focus-visible) { color: var(--gold-2); }
+@media (max-width: 760px), (max-width: 1000px) and (max-height: 500px) {
+  .ring-entry { right: 18px; bottom: 76px; padding: 7px 13px; font-size: .65rem; }
+  .scroll-cue { right: 18px; bottom: 20px; font-size: .65rem; padding: 0 10px; flex-direction: row; gap: 7px; background: rgb(7 12 23 / .76); }
+  .scroll-cue .mouse { width: 12px; height: 18px; }
+  .scroll-cue .mouse::after { top: 4px; height: 4px; animation: none; }
+  .scroll-cue .line { display: none; }
+  body[data-page="home"] .hero-foot { max-width: calc(100% - 135px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-ui a, .hero-ui a svg { transition: none; }
+  .scroll-cue .mouse::after { animation: none; }
+}
 /* Grand Finale orbit counter, shown only during the 22-orbit beat. */
 body[data-page="home"] .finale-count{position:absolute;left:50%;top:calc(max(84px,12vh) + 84px);transform:translateX(-50%);z-index:3;opacity:0;pointer-events:none;
   font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.62rem;letter-spacing:.22em;color:#d9c08c;text-shadow:0 0 12px #000,0 0 3px #000;white-space:nowrap}

@@ -6,6 +6,10 @@
     [485,421,64,57], [544,438,29,31], [665,510,30,36], [634,448,9,13],
     [185,438,42,29], [277,476,46,27], [370,500,44,22], [806,589,56,30]
   ];
+  const ART_WIDTH=1672,ART_HEIGHT=761;
+  function renderWidth(cssWidth,density) {
+    return Math.min(ART_WIDTH, Math.max(1, Math.ceil(cssWidth*density)));
+  }
   const breeze=(time,x)=>.65*Math.sin(time*.48-x*.003)+.24*Math.sin(time*1.17-x*.0047)+.11*Math.sin(time*2.31-x*.002);
   function motions(time,calm=false){
     if(calm)return fields.map(()=>[0,0,0,0]);
@@ -48,16 +52,19 @@
       float near=texture2D(contour,sampleUV).a;
       if(maskPass>.5){gl_FragColor=vec4(1.,1.,1.,near);return;}
       vec4 color=texture2D(art,sampleUV);
-      vec2 texel=vec2(2./1672.,2./761.);
-      float edge=abs(texture2D(contour,sampleUV+vec2(texel.x,0.)).a-texture2D(contour,sampleUV-vec2(texel.x,0.)).a)
-        +abs(texture2D(contour,sampleUV+vec2(0.,texel.y)).a-texture2D(contour,sampleUV-vec2(0.,texel.y)).a);
-      float reach=exp(-dot((pixel-light)/vec2(370.,410.),(pixel-light)/vec2(370.,410.)));
-      float surface=clamp(dot(color.rgb,vec3(.3,.5,.2))*1.5,.08,.8);
-      color.rgb+=vec3(.22,.095,.025)*burn*reach*near*(surface*.35+min(1.,edge)*.8);
+      if(burn>0. && near>0.){
+        vec2 texel=vec2(2./1672.,2./761.);
+        float edge=abs(texture2D(contour,sampleUV+vec2(texel.x,0.)).a-texture2D(contour,sampleUV-vec2(texel.x,0.)).a)
+          +abs(texture2D(contour,sampleUV+vec2(0.,texel.y)).a-texture2D(contour,sampleUV-vec2(0.,texel.y)).a);
+        vec2 distanceToLight=(pixel-light)/vec2(370.,410.);
+        float reach=exp(-dot(distanceToLight,distanceToLight));
+        float surface=clamp(dot(color.rgb,vec3(.3,.5,.2))*1.5,.08,.8);
+        color.rgb+=vec3(.22,.095,.025)*burn*reach*near*(surface*.35+min(1.,edge)*.8);
+      }
       gl_FragColor=color;
     }`;
   function create(land){
-    const canvas=document.createElement('canvas');canvas.id='livingLandscape';canvas.className='hero-land hero-living-land';canvas.setAttribute('aria-hidden','true');
+    const canvas=document.createElement('canvas');canvas.id='livingLandscape';canvas.className='hero-land';canvas.setAttribute('aria-hidden','true');canvas.hidden=true;
     land.after(canvas);
     const hero=land.closest('.hero');
     function onPlanet(event){
@@ -73,7 +80,8 @@
     hero?.addEventListener('pointermove',event=>{hero.style.cursor=onPlanet(event)?'pointer':'';},{passive:true});
     hero?.addEventListener('pointerleave',()=>{hero.style.cursor='';});
     const mask=document.createElement('canvas'),maskContext=mask.getContext('2d');
-    let gl,program,locations,artTexture,maskTexture,ready=false,last='';
+    const coarse=matchMedia('(pointer: coarse)');
+    let gl,program,locations,artTexture,maskTexture,ready=false,last='',maskStamp=null;
     try{
       gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:false,antialias:false,preserveDrawingBuffer:true,powerPreference:'low-power'});
       if(!gl)throw new Error('No WebGL');
@@ -92,32 +100,63 @@
     }catch{gl=null;program=null;canvas.hidden=true;canvas.dataset.state='fallback';}
     const instance={
       get ready(){return ready;},mask,
+      get movingContour(){return ready&&maskStamp!==null;},
       prepare(){
         if(!gl||!program)return;
         try{
-          const small=matchMedia('(pointer: coarse)').matches,width=small?1004:1338;
-          canvas.width=mask.width=width;canvas.height=mask.height=Math.round(width*761/1672);gl.viewport(0,0,canvas.width,canvas.height);
           gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,artTexture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,land);
           gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,maskTexture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,HomeOcclusion.createMask());
-          ready=true;canvas.dataset.state='ready';canvas.hidden=false;land.style.visibility='hidden';
+          ready=true;canvas.dataset.state='ready';
           this.layout();
         }catch{ready=false;canvas.hidden=true;canvas.dataset.state='fallback';land.style.visibility='';}
       },
-      layout(){for(const p of ['width','height','left','top'])canvas.style[p]=land.style[p];},
+      layout(){
+        for(const p of ['width','height','left','top'])canvas.style[p]=land.style[p];
+        if(!ready)return;
+        const cssWidth=land.style.width.endsWith('px')?parseFloat(land.style.width):land.getBoundingClientRect().width;
+        const width=renderWidth(cssWidth,window.devicePixelRatio||1);
+        if(canvas.width!==width||canvas.height!==Math.round(width*ART_HEIGHT/ART_WIDTH)){
+          canvas.width=width;canvas.height=Math.round(width*ART_HEIGHT/ART_WIDTH);
+          last='';maskStamp=null;
+        }
+        // The contour only controls compositing. Keep its transfer to Canvas 2D
+        // bounded independently of the visible painting's pixel density.
+        const maskWidth=Math.min(width,coarse.matches?1004:1338);
+        if(mask.width!==maskWidth){
+          mask.width=maskWidth;mask.height=Math.round(maskWidth*ART_HEIGHT/ART_WIDTH);
+          last='';maskStamp=null;
+        }
+      },
       render(t,calm,heat,point){
         if(!ready)return;
-        const stamp=calm?0:Math.round(t*30),key=stamp+'|'+calm+'|'+heat.toFixed(4)+(heat>0?'|'+point.x.toFixed(2)+'|'+point.y.toFixed(2):'');
+        if(calm&&heat===0){
+          if(!canvas.hidden){canvas.hidden=true;land.style.visibility='';}
+          if(canvas.dataset.motion!=='still')canvas.dataset.motion='still';
+          last='';maskStamp=null;
+          return;
+        }
+        const fps=coarse.matches?24:30;
+        const stamp=calm?null:Math.floor(t*fps);
+        const key=stamp+'|'+heat.toFixed(4)+(heat>0?'|'+point.x.toFixed(2)+'|'+point.y.toFixed(2):'');
         if(key===last)return;last=key;
-        gl.useProgram(program);gl.uniform4fv(locations.motions,new Float32Array(motions(t,calm).flat()));
-        gl.uniform1f(locations.time,calm?0:t);gl.uniform1f(locations.amplitude,calm?0:1);gl.uniform1f(locations.burn,heat);
+        const motionTime=calm?0:stamp/fps;
+        gl.useProgram(program);gl.uniform4fv(locations.motions,new Float32Array(motions(motionTime,calm).flat()));
+        gl.uniform1f(locations.time,motionTime);gl.uniform1f(locations.amplitude,calm?0:1);gl.uniform1f(locations.burn,heat);
         gl.uniform2f(locations.light,point.x,point.y-180);
-        gl.uniform1f(locations.maskPass,1);gl.drawArrays(gl.TRIANGLES,0,6);
-        maskContext.clearRect(0,0,mask.width,mask.height);maskContext.drawImage(canvas,0,0);
+        if(stamp!==null&&stamp!==maskStamp){
+          gl.viewport(0,0,mask.width,mask.height);
+          gl.uniform1f(locations.maskPass,1);gl.drawArrays(gl.TRIANGLES,0,6);
+          maskContext.clearRect(0,0,mask.width,mask.height);
+          maskContext.drawImage(canvas,0,canvas.height-mask.height,mask.width,mask.height,0,0,mask.width,mask.height);
+        }
+        maskStamp=stamp;
+        gl.viewport(0,0,canvas.width,canvas.height);
         gl.uniform1f(locations.maskPass,0);gl.drawArrays(gl.TRIANGLES,0,6);
+        if(canvas.hidden){canvas.hidden=false;land.style.visibility='hidden';}
         canvas.dataset.motion=calm?'still':'breeze';
       }
     };
     window.HomeLife.active=instance;return instance;
   }
-  window.HomeLife={create,motions,displacement,fields};
+  window.HomeLife={create,motions,displacement,fields,renderWidth};
 })();

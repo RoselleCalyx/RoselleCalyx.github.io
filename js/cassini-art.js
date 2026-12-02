@@ -5,7 +5,7 @@
   const canvas=document.createElement('canvas');
   canvas.id='cassiniModel';canvas.hidden=true;canvas.setAttribute('aria-hidden','true');
   canvas.dataset.state='loading';document.body.appendChild(canvas);
-  const still=new Image();still.src='assets/models/cassini-opening-nocturne.webp';
+  const still=new Image();still.decoding='async';still.src='assets/models/cassini-opening-nocturne.webp';
   let renderer=null,scene=null,camera=null,rig=null,THREE=null,lights=null;
   let ready=false,lastPose='',resolution=0;
   const MODEL_SPAN=36,DISPLAY_SIZE=864;
@@ -66,6 +66,7 @@
   }
   window.CassiniArt={
     get textured(){return ready;},
+    prepareModel,
     draw(ctx,x,y,scale,angle=0,orientation=null,light=null){
       const pose=orientation||null;
       if(ready){
@@ -183,8 +184,17 @@
     canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();ready=false;canvas.dataset.state='context-lost';});
     canvas.addEventListener('webglcontextrestored',()=>{ready=true;lastPose='';canvas.dataset.state='ready';});
   }
-  initialize().catch(error=>{
-    canvas.dataset.state='fallback';console.warn('Cassini 3D model unavailable; keeping the model-rendered still.',error);
-    if(renderer)renderer.dispose();
-  });
+  let modelScheduled=false;
+  function prepareModel(){
+    if(modelScheduled)return;
+    modelScheduled=true;
+    const load=()=>initialize().catch(error=>{
+      canvas.dataset.state='fallback';console.warn('Cassini 3D model unavailable; keeping the model-rendered still.',error);
+      if(renderer)renderer.dispose();
+    });
+    if(document.body.dataset.page!=='home')load();
+    else if(typeof requestIdleCallback==='function')requestIdleCallback(load,{timeout:1000});
+    else requestAnimationFrame(()=>setTimeout(load,0));
+  }
+  if(document.body.dataset.page!=='home')prepareModel();
 })();

@@ -35,9 +35,9 @@
   <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="css/cassini-type.css?v=20261009-1" />
   <link rel="stylesheet" href="css/mobile.css?v=20261009-4" />
-  <link rel="stylesheet" href="css/home.css?v=20261030-portrait3" />
+  <link rel="stylesheet" href="css/home.css?v=20261202-hero-detail" />
   <link rel="preload" href="assets/home-galaxy-quiet-v2.webp" as="image" />
-  <link rel="preload" href="assets/models/cassini-opening-nocturne.webp" as="image" />
+  <link rel="preload" href="assets/models/cassini-opening-nocturne.webp" as="image" fetchpriority="low" />
   <link rel="preload" href="assets/home-landscape.webp" as="image" fetchpriority="high" />
 </head>
 <body data-page="home">
@@ -84,7 +84,7 @@
             <em>Same sky. Different places.</em>
           </div>
           <a class="ring-entry" href="rings.html"><span aria-hidden="true">◌</span> Explore the rings <span aria-hidden="true">↗</span></a>
-          <a class="scroll-cue" href="#about" aria-label="Scroll to explore"><span class="mouse"></span>Scroll to explore<span class="line"></span></a>
+          <a class="scroll-cue" href="#about"><span class="mouse" aria-hidden="true"></span>Skip to content<span class="line" aria-hidden="true"></span></a>
         </div>
 
         <div class="mission-log" id="missionLog" aria-hidden="true"></div>
@@ -107,7 +107,7 @@
         <div class="bio-portrait">
           <div class="avatar-frame">
             <span class="avatar-orbit back" aria-hidden="true"></span>
-            <img src="assets/avatar.jpg" alt="Portrait of Chen Jia" loading="lazy" />
+            <img src="assets/avatar.jpg" alt="Portrait of Chen Jia" loading="lazy" decoding="async" />
             <span class="avatar-orbit front" aria-hidden="true"><i></i></span>
           </div>
           <p class="bio-location"><span data-icon="pin" aria-hidden="true"></span><span data-site="location">Munich, Germany</span></p>
@@ -224,11 +224,11 @@
   <script src="js/config.js?v=20261011-scholar-sync"></script>
   <script type="text/plain" data-site-src="js/sky.js?v=20261030-dpr1"></script>
   <script type="text/plain" data-site-src="js/common.js?v=20261011-fish-header"></script>
-  <script type="text/plain" data-site-src="js/cassini-art.js?v=20261030-slim1"></script>
+  <script type="text/plain" data-site-src="js/cassini-art.js?v=20261202-hero-detail"></script>
   <script type="text/plain" data-site-src="js/cassini-flight.js?v=20261030-portrait3"></script>
-  <script type="text/plain" data-site-src="js/home-occlusion.js?v=20261030-ridge1"></script>
-  <script type="text/plain" data-site-src="js/home-life.js?v=20261028-living1"></script>
-  <script type="text/plain" data-site-src="js/saturn.js?v=20261030-portrait3"></script>
+  <script type="text/plain" data-site-src="js/home-occlusion.js?v=20261202-hero-detail"></script>
+  <script type="text/plain" data-site-src="js/home-life.js?v=20261202-hero-detail"></script>
+  <script type="text/plain" data-site-src="js/saturn.js?v=20261202-hero-detail"></script>
   <script src="js/site-content.js?v=20261031-webp1"></script>
 </body>
 </html>

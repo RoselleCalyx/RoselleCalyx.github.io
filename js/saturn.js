@@ -235,6 +235,8 @@
   const MOON_MAPS = {};
   for (const name of ["titan", "enceladus"]) {
     const img = new Image();
+    img.fetchPriority = "low";
+    img.decoding = "async";
     img.onload = () => {
       const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
       const g = c.getContext("2d"); g.drawImage(img, 0, 0);
@@ -314,8 +316,9 @@
   // above the near arc of the outer edge (the A ring, 2.27 Saturn radii) fades
   // out. A 48 px strip just under the ring edge keeps a little cloud for a soft
   // join; beyond the ring tips the clouds are untouched.
+  const A = 2.269 * SAT.R, SIN_B = Math.sin(B), Bm = A * SIN_B;
+  const A2 = 2.42 * SAT.R, ct = Math.cos(TILT), st = Math.sin(TILT);
   function ringCut(px, py) {
-    const A = 2.269 * SAT.R, Bm = A * Math.sin(B), ct = Math.cos(TILT), st = Math.sin(TILT);
     const dx = px - SAT.x, dy = py - SAT.y, u = dx * ct + dy * st, v = -dx * st + dy * ct;
     const q = Math.min(1, Math.abs(u) / A), edge = Bm * Math.sqrt(Math.max(0, 1 - q * q));
     const keep = smooth(edge - 40, edge + 8, v);                 // 0 inside the ring band, 1 below it
@@ -324,49 +327,60 @@
     // radii, just outside the A ring) passes just over her head and rises to the
     // left with the ring band, trimming the cumulus tops along the same curve.
     // It hands back to the ring-edge cut toward the bright horizon on the right.
-    const A2 = 2.42 * SAT.R, q2 = Math.min(1, Math.abs(u) / A2), arc = A2 * Math.sin(B) * Math.sqrt(Math.max(0, 1 - q2 * q2));
+    const q2 = Math.min(1, Math.abs(u) / A2), arc = A2 * SIN_B * Math.sqrt(Math.max(0, 1 - q2 * q2));
     const arcKeep = 1 - (1 - smooth(arc - 30, arc + 12, v)) * (1 - smooth(760, 880, px));
     return Math.min(1 - (1 - keep) * reach, arcKeep);
   }
 
   // Feather the original cutout in canvas while keeping the traveller and cat opaque.
   const landscape = new Image();
-  landscape.onload = () => {
+  landscape.fetchPriority = "high";
+  landscape.decoding = "async";
+  landscape.onload = async () => {
+    try { await landscape.decode(); } catch { /* The loaded image can still be drawn. */ }
     land.width = landscape.naturalWidth; land.height = landscape.naturalHeight;
     const c = land.getContext("2d"); c.drawImage(landscape, 0, 0);
-    const im = c.getImageData(0, 0, land.width, land.height), d = im.data;
+    const W = land.width, H = land.height, radius = 6;
+    const im = c.getImageData(0, 0, W, H), d = im.data;
     // Protect only the traveller, her hair and the cat, never a broad ellipse,
     // so the clouds right above her head can be cut. Inside the traced contours
     // protection is total (no fade on her head); within 6 px outside them,
     // hair-dark or skin-toned pixels are protected too, so the real hair edge
     // stays crisp even where the hand-traced line runs a pixel inside it.
-    const subjects = window.HomeOcclusion?.createMask(), sm = subjects && subjects.width === land.width
-      ? subjects.getContext("2d").getImageData(0, 0, land.width, land.height).data : null;
-    let shield = null;
+    const subjects = window.HomeOcclusion?.createMask();
+    const sm = subjects?.width === W && subjects.height === H
+      ? subjects.getContext("2d").getImageData(0, 0, W, H).data : null;
+    const rows = sm && new Uint8Array(W * H);
     if (sm) {
-      const W = land.width, H = land.height, solid = new Uint8Array(W * H), rows = new Uint8Array(W * H);
-      for (let i = 0; i < W * H; i++) solid[i] = sm[i * 4 + 3] > 16 ? 1 : 0;
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {          // dilate by 6 px, rows then columns
-        let on = 0; for (let k = Math.max(0, x - 6); k <= Math.min(W - 1, x + 6) && !on; k++) on = solid[y * W + k];
-        rows[y * W + x] = on;
-      }
-      shield = new Uint8Array(W * H);
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const i = y * W + x;
-        if (solid[i]) { shield[i] = 1; continue; }
-        let near = 0; for (let k = Math.max(0, y - 6); k <= Math.min(H - 1, y + 6) && !near; k++) near = rows[k * W + x];
-        if (!near) continue;
-        const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2], lum = .2126 * r + .7152 * g + .0722 * b;
-        shield[i] = lum < 22 || (lum < 130 && r - b > 55) ? 1 : 0;
+      // Dilate the contour horizontally, using a moving count for the 13-pixel window.
+      for (let y = 0; y < H; y++) {
+        const row = y * W;
+        let hits = 0;
+        for (let x = 0; x < Math.min(W, radius); x++) hits += sm[(row + x) * 4 + 3] > 16;
+        for (let x = 0; x < W; x++) {
+          if (x + radius < W) hits += sm[(row + x + radius) * 4 + 3] > 16;
+          if (x > radius) hits -= sm[(row + x - radius - 1) * 4 + 3] > 16;
+          rows[row + x] = hits > 0;
+        }
       }
     }
-    for (let x = 0; x < land.width; x++) {
-      let edge = -1;
-      for (let y = 0; y < land.height; y++) {
-        const k = (y * land.width + x) * 4;
+    for (let x = 0; x < W; x++) {
+      let edge = -1, near = 0;
+      if (rows) for (let y = 0; y < Math.min(H, radius); y++) near += rows[y * W + x];
+      for (let y = 0; y < H; y++) {
+        if (rows) {
+          if (y + radius < H) near += rows[(y + radius) * W + x];
+          if (y > radius) near -= rows[(y - radius - 1) * W + x];
+        }
+        const k = (y * W + x) * 4;
         if (edge < 0 && d[k + 3] > 48) edge = y;
         if (edge < 0) { d[k + 3] = 0; continue; }
-        const protection = shield ? shield[y * land.width + x] : 1 - smooth(.65, 1, Math.hypot((x - 580) / 220, (y + LAND_Y0 - 650) / 240));
+        if (d[k + 3] === 0 || (sm && sm[k + 3] > 16)) continue;
+        if (near) {
+          const r = d[k], g = d[k + 1], b = d[k + 2], lum = .2126 * r + .7152 * g + .0722 * b;
+          if (lum < 22 || (lum < 130 && r - b > 55)) continue;
+        }
+        const protection = sm ? 0 : 1 - smooth(.65, 1, Math.hypot((x - 580) / 220, (y + LAND_Y0 - 650) / 240));
         const edgeFade = smooth(0, 100, y - edge);
         const feather = edgeFade + protection * (1 - edgeFade);
         // The traveller and cat stay whole even where their heads near the ring edge.
@@ -376,7 +390,9 @@
     }
     c.putImageData(im, 0, 0);
     living?.prepare();
+    window.CassiniArt?.prepareModel?.();
   };
+  landscape.onerror = () => window.CassiniArt?.prepareModel?.();
   landscape.src = "assets/home-landscape.webp";
   function skyStyle() {
     document.body.dataset.homeSky = window.Sky ? Sky.style : "realist";
@@ -399,7 +415,10 @@
     if (r.width < 10 || r.height < 10) return;
     // Four full-screen layers: 1.5x keeps edges crisp at a third less fill than 2x.
     const nextDpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1.25 : 1.5);
-    if (F && r.width === vw && r.height === vh && nextDpr === dpr) return;
+    if (F && r.width === vw && r.height === vh && nextDpr === dpr) {
+      living?.layout(); // The painting also tracks DPR above the effects canvas's cap.
+      return;
+    }
     vw = r.width; vh = r.height;
     dpr = nextDpr;
     cvS.width = cvF.width = Math.round(vw * dpr);
@@ -735,7 +754,7 @@
     hero.style.opacity = (1 - e * 0.85).toFixed(3);
     document.body.style.setProperty("--home-sky", (0.48 + e * 0.37).toFixed(3));
   }
-  addEventListener("scroll", readScroll, { passive: true });
+  addEventListener("scroll", () => { readScroll(); scheduleFrame(); }, { passive: true });
 
   // One light, one anchor: the retained entry flare becomes the falling remnant.
   function handoffPose(q,calm) {
@@ -751,9 +770,14 @@
   function handoffFade(gap) {
     return smooth(0,24,gap);
   }
+  let handoffDrawn=false;
+  function clearHandoff(){
+    if(handoffDrawn)cFall.clearRect(0,0,cvFall.width,cvFall.height);
+    handoffDrawn=false;
+  }
   function drawHandoff(calm){
     if(!cFall)return;
-    cFall.clearRect(0,0,cvFall.width,cvFall.height);
+    clearHandoff();
     const q=fall,ignition=smooth(.778,.825,p);
     const {x,y,scale}=handoffPose(q,calm),S=F.S*dpr;
     const ceiling = descent ? (descent.border-scrollY-descent.clearance)*dpr : cvFall.height;
@@ -765,6 +789,7 @@
     hero.style.setProperty('--fall',calm?'0':smooth(0,.8,q).toFixed(3));
     if(a<.002)return;
     if(ceiling<=0)return;
+    handoffDrawn=true;
     // Every halo, filament, and ash mote stays above the real biography border.
     cFall.save();
     cFall.beginPath();cFall.rect(0,0,cvFall.width,ceiling);cFall.clip();
@@ -844,18 +869,24 @@
   }
 
   /* ---------- frame ---------- */
-  let visible = true, last = performance.now(), time = 0;
-  function frame(now) {
+  let visible = true, last = performance.now(), time = 0, pendingFrame = false;
+  function scheduleFrame() {
+    if (pendingFrame || document.hidden) return;
+    pendingFrame = true;
     requestAnimationFrame(frame);
+  }
+  function frame(now) {
+    pendingFrame = false;
     const real = Math.min(1, (now - last) / 1000), dt = Math.min(0.05, real);
     last = now;
     if (document.hidden) return;
     if (layoutDirty) { layoutDirty = false; layout(); readScroll(); }
     if (!F) return;
     if(!visible&&fallTarget>=1&&fall>=.9995){
-      if(cFall){cFall.clearRect(0,0,cvFall.width,cvFall.height);cvFall.style.opacity='0';}
+      if(cFall){clearHandoff();cvFall.style.opacity='0';}
       return;
     }
+    scheduleFrame();
     time += dt;
     const calm = reduce || (window.Sky && Sky.calm);
     if (pinned >= 0) pTarget = pinned;
@@ -951,12 +982,16 @@
     updateLog();
   }
 
-  const invalidateLayout = () => { layoutDirty = true; };
+  const invalidateLayout = () => { layoutDirty = true; scheduleFrame(); };
   addEventListener("resize", invalidateLayout);
   addEventListener("orientationchange", invalidateLayout);
   window.visualViewport?.addEventListener("resize", invalidateLayout);
   if ("ResizeObserver" in window) new ResizeObserver(invalidateLayout).observe(cvS);
-  if ("IntersectionObserver" in window) new IntersectionObserver((e) => { visible = e[0].isIntersecting; }).observe(story);
+  document.addEventListener("visibilitychange", scheduleFrame);
+  if ("IntersectionObserver" in window) new IntersectionObserver((e) => {
+    visible = e[0].isIntersecting;
+    scheduleFrame();
+  }).observe(story);
   layout();
   readScroll();
   if(pinnedFall>=0 && descent){
@@ -964,9 +999,9 @@
     readScroll();fall=fallTarget;
   }
   if('ResizeObserver' in window && bio){
-    const observer=new ResizeObserver(readScroll);
+    const observer=new ResizeObserver(() => { readScroll(); scheduleFrame(); });
     observer.observe(bio);observer.observe(document.querySelector('.home-sections'));
   }
   p = pinned >= 0 ? pinned : pTarget;
-  requestAnimationFrame(frame);
+  scheduleFrame();
 })();

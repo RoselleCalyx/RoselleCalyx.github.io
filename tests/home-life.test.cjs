@@ -1,7 +1,13 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const scope={window:{}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/home-life.js'),'utf8'),scope);
-const {displacement,motions}=scope.window.HomeLife;
+const {displacement,motions,renderWidth}=scope.window.HomeLife;
+test('The painting uses display density up to the native source width',()=>{
+  assert.equal(renderWidth(1055.22,1),1056,'standard-density displays only render pixels they can show');
+  assert.equal(renderWidth(1055.22,1.5),1583,'fractional device density retains artwork detail');
+  assert.equal(renderWidth(1055.22,3),1672,'Retina phones retain the whole source');
+  assert.equal(renderWidth(1740,2),1672,'large displays do not render beyond source detail');
+});
 test('Face, boots and rock anchors remain still while hair and cat breathe',()=>{
   let hair=0,cat=0;
   for(let t=0;t<100;t+=.25){
